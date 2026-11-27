@@ -9,6 +9,7 @@ import { ChatProvider } from "@/contexts/ChatContext";
 import { QueryHighlightProvider } from "@/contexts/QueryHighlightContext";
 import Index from "./pages/Index";
 import Settings from "./pages/Settings";
+import Results from "./pages/Results";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -26,6 +27,7 @@ const App = () => (
                   <Routes>
                     <Route path="/" element={<Index />} />
                     <Route path="/settings" element={<Settings />} />
+                    <Route path="/results" element={<Results />} />
                     {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
                     <Route path="*" element={<NotFound />} />
                   </Routes>

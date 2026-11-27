@@ -134,33 +134,48 @@ class AnalysisAgent(BaseAgent):
         col_key = column.get("keyType", None)
         nullable = column.get("nullable", False)
 
-        key_info = (
-            ", PRIMARY KEY"
-            if col_key == "PRI"
-            else ", FOREIGN KEY" if col_key == "FK" else ""
-        )
-        return (f"  - {col_name} ({col_type},{key_info},{col_key},"
-               f"{nullable}): {col_description}")
+        # Loaders write 'PRIMARY KEY' / 'FOREIGN KEY' / 'UNIQUE KEY' / 'NONE';
+        # the short forms are kept for graphs built by older loaders.
+        key_label = {
+            "PRIMARY KEY": "PRIMARY KEY", "PRI": "PRIMARY KEY",
+            "FOREIGN KEY": "FOREIGN KEY", "FK": "FOREIGN KEY",
+            "UNIQUE KEY": "UNIQUE KEY",
+        }.get(str(col_key).upper() if col_key else "", "")
+        parts = [str(col_type)]
+        if key_label:
+            parts.append(key_label)
+        parts.append("NOT NULL" if nullable == "NO" else "NULLABLE")
+        return f"  - {col_name} ({', '.join(parts)}): {col_description}"
 
-    def _format_foreign_keys(self, foreign_keys: dict) -> str:
+    def _format_foreign_keys(self, foreign_keys) -> str:
         """
         Format foreign keys information.
 
         Args:
-            foreign_keys: Dictionary of foreign key information
+            foreign_keys: List of ``{column, referenced_table, referenced_column}``
+                dicts (as stored by the loaders), or a dict keyed by constraint name.
 
         Returns:
             Formatted foreign keys string
         """
-        if not isinstance(foreign_keys, dict) or not foreign_keys:
+        if isinstance(foreign_keys, dict):
+            items = list(foreign_keys.items())
+        elif isinstance(foreign_keys, list):
+            items = [
+                (fk.get("constraint_name", ""), fk)
+                for fk in foreign_keys if isinstance(fk, dict)
+            ]
+        else:
+            return ""
+        if not items:
             return ""
 
-        fk_str = "  Foreign Keys:\n"
-        for fk_name, fk_info in foreign_keys.items():
+        fk_str = "  Foreign Keys (use these for JOIN conditions):\n"
+        for _fk_name, fk_info in items:
             column = fk_info.get("column", "")
             ref_table = fk_info.get("referenced_table", "")
             ref_column = fk_info.get("referenced_column", "")
-            fk_str += f"  - {fk_name}: {column} references {ref_table}.{ref_column}\n"
+            fk_str += f"  - {column} references {ref_table}.{ref_column}\n"
 
         return fk_str
 

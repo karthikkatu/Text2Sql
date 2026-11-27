@@ -23,6 +23,7 @@ from api.routes.graphs import graphs_router
 from api.routes.database import database_router
 from api.routes.settings import settings_router
 from api.routes.meta import meta_router, app_version
+from api.routes.evaluation import evaluation_router
 
 logging.basicConfig(
     level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s"
@@ -212,6 +213,7 @@ def create_app():  # pylint: disable=too-many-statements
     app.include_router(database_router, dependencies=local_user)
     app.include_router(settings_router, prefix="/settings", dependencies=local_user)
     app.include_router(meta_router)
+    app.include_router(evaluation_router, prefix="/evaluation", dependencies=local_user)
 
 
 

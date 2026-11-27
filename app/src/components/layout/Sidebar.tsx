@@ -1,6 +1,7 @@
 import React from 'react';
 import { useNavigate, useLocation } from 'react-router';
 import {
+  BarChart3,
   BookOpen,
   LifeBuoy,
   Waypoints,
@@ -81,7 +82,8 @@ const Sidebar = ({ className, onSchemaClick, isSchemaOpen, isCollapsed = false, 
   const location = useLocation();
   
   const isSettingsOpen = location.pathname === '/settings';
-  
+  const isResultsOpen = location.pathname === '/results';
+
   const handleSettingsClick = () => {
     if (onSettingsClick) {
       onSettingsClick();
@@ -117,6 +119,13 @@ const Sidebar = ({ className, onSchemaClick, isSchemaOpen, isCollapsed = false, 
       </div>
       
       <nav className="flex flex-col items-center gap-4 px-2 py-4">
+        <SidebarIcon
+          icon={BarChart3}
+          label="Benchmark results"
+          active={isResultsOpen}
+          onClick={() => navigate(isResultsOpen ? '/' : '/results')}
+          testId="results-button"
+        />
         <SidebarIcon icon={Sliders} label="Settings" active={isSettingsOpen} onClick={handleSettingsClick} testId="settings-button" />
         <SidebarIcon icon={BookOpen} label="Documentation" href="https://docs.falkordb.com/" testId="documentation-link" />
         <SidebarIcon icon={LifeBuoy} label="Support" href="https://discord.com/invite/jyUgBweNQz" testId="support-link" />

@@ -10,7 +10,7 @@ from api.embeddings import embed_off_loop, vector_size_off_loop
 from api.utils import generate_db_description, create_combined_description
 
 
-async def load_to_graph(  # pylint: disable=too-many-arguments,too-many-positional-arguments,too-many-locals
+async def load_to_graph(  # pylint: disable=too-many-arguments,too-many-positional-arguments,too-many-locals,too-many-statements
     graph_id: str,
     entities: dict,
     relationships: dict,
@@ -67,15 +67,32 @@ async def load_to_graph(  # pylint: disable=too-many-arguments,too-many-position
     db_des = await asyncio.to_thread(
         generate_db_description, db_name=db_name, table_names=list(entities.keys())
     )
+
+    # Reconnecting or refreshing reuses the same graph name. Every write below
+    # is a CREATE, so without this the graph collects a second copy of each
+    # Table/Column node, and the top-3 vector searches return duplicates that
+    # crowd out other relevant tables. User rules live on the Database node and
+    # are the one piece of state not derived from the source database, so
+    # carry them over.
+    user_rules = ""
+    try:
+        existing = await graph.query("MATCH (d:Database) RETURN d.user_rules LIMIT 1")
+        if existing.result_set and existing.result_set[0][0]:
+            user_rules = existing.result_set[0][0]
+        await graph.query("MATCH (n) WHERE n:Database OR n:Table OR n:Column DETACH DELETE n")
+    except Exception as e:  # pylint: disable=broad-exception-caught
+        print(f"Error clearing previous schema: {str(e)}")
+
     await graph.query(
         """
         CREATE (d:Database {
             name: $db_name,
             description: $description,
-            url: $url
+            url: $url,
+            user_rules: $user_rules
         })
         """,
-        {"db_name": db_name, "description": db_des, "url": db_url},
+        {"db_name": db_name, "description": db_des, "url": db_url, "user_rules": user_rules},
     )
 
     for table_name, table_info in tqdm.tqdm(entities.items(), desc="Creating Graph Table Nodes"):

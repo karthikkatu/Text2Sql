@@ -120,11 +120,11 @@ async def _find_tables(
         CALL db.idx.vector.queryNodes('Table','embedding',3,vecf32($embedding))
         YIELD node, score
         MATCH (node)-[:BELONGS_TO]-(columns)
-        RETURN node.name, node.description, node.foreign_keys, collect({
+        RETURN node.name, node.description, node.foreign_keys, collect(DISTINCT {
             columnName: columns.name,
             description: columns.description,
             dataType: columns.type,
-            keyType: columns.key,
+            keyType: columns.key_type,
             nullable: columns.nullable
         })
     """
@@ -160,11 +160,11 @@ async def _find_tables_by_columns(
             table.name,
             table.description,
             table.foreign_keys,
-            collect({
+            collect(DISTINCT {
                 columnName: columns.name,
                 description: columns.description,
                 dataType: columns.type,
-                keyType: columns.key,
+                keyType: columns.key_type,
                 nullable: columns.nullable
             })
     """
@@ -195,14 +195,14 @@ async def _find_tables_sphere(
     query = """
         MATCH (node:Table {name: $name})
         MATCH (node)-[:BELONGS_TO]-(column)-[:REFERENCES]-()-[:BELONGS_TO]-(table_ref)
-        WITH table_ref
+        WITH DISTINCT table_ref
         MATCH (table_ref)-[:BELONGS_TO]-(columns)
         RETURN table_ref.name, table_ref.description, table_ref.foreign_keys,
-               collect({
+               collect(DISTINCT {
                    columnName: columns.name,
                    description: columns.description,
                    dataType: columns.type,
-                   keyType: columns.key,
+                   keyType: columns.key_type,
                    nullable: columns.nullable
                })
     """
@@ -243,10 +243,10 @@ async def _find_connecting_tables(
     UNWIND nodes(p) AS path_node
     WITH DISTINCT path_node
     WHERE 'Table' IN labels(path_node) OR
-          ('Column' IN labels(path_node) AND path_node.key_type = 'PRI')
+          ('Column' IN labels(path_node) AND path_node.key_type = 'PRIMARY KEY')
     WITH path_node,
          'Table' IN labels(path_node) AS is_table,
-         'Column' IN labels(path_node) AND path_node.key_type = 'PRI' AS is_pri_column
+         'Column' IN labels(path_node) AND path_node.key_type = 'PRIMARY KEY' AS is_pri_column
     OPTIONAL MATCH (path_node)-[:BELONGS_TO]->(parent_table:Table)
     WHERE is_pri_column
     WITH CASE
@@ -258,11 +258,11 @@ async def _find_connecting_tables(
     WITH DISTINCT target_table
     MATCH (col:Column)-[:BELONGS_TO]->(target_table)
     WITH target_table,
-         collect({
+         collect(DISTINCT {
             columnName: col.name,
             description: col.description,
             dataType: col.type,
-            keyType: col.key,
+            keyType: col.key_type,
             nullable: col.nullable
          }) AS columns
     RETURN target_table.name, target_table.description, target_table.foreign_keys, columns
@@ -383,6 +383,27 @@ async def find( # pylint: disable=too-many-locals
 
     return combined_tables
 
+def _parse_foreign_keys(raw: Any) -> List[Dict[str, Any]]:
+    """Decode a Table node's ``foreign_keys`` property into a list of dicts.
+
+    Loaders store it as a JSON string of ``{column, referenced_table,
+    referenced_column, ...}`` objects. The prompt formatter needs the
+    structured form so the model sees each join target, not just a column
+    flagged as a foreign key.
+    """
+    if isinstance(raw, list):
+        return [fk for fk in raw if isinstance(fk, dict)]
+    if not raw:
+        return []
+    try:
+        parsed = json.loads(raw)
+    except (TypeError, ValueError):
+        return []
+    if isinstance(parsed, dict):
+        parsed = list(parsed.values())
+    return [fk for fk in parsed if isinstance(fk, dict)] if isinstance(parsed, list) else []
+
+
 def _get_unique_tables(tables_list):
     # Dictionary to store unique tables with the table name as the key
     unique_tables = {}
@@ -394,7 +415,7 @@ def _get_unique_tables(tables_list):
         try:
             if table_name not in unique_tables:
                 table_info[3] = [dict(od) for od in table_info[3]]
-                table_info[2] = "Foreign keys: " + table_info[2]
+                table_info[2] = _parse_foreign_keys(table_info[2])
                 unique_tables[table_name] = table_info
         except Exception as e:  # pylint: disable=broad-exception-caught
             print(f"Error: {table_info}, Exception: {e}")

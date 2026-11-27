@@ -76,6 +76,9 @@ all = [
     "sqltexter[server]",
     "sqltexter[dev]",
 ]
+eval = [
+    "scikit-learn>=1.5",
+]
 
 [project.urls]
 Homepage = "https://github.com/karthikkatu/Text2Sql"

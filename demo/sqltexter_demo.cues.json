@@ -1,0 +1,117 @@
+[
+ {
+  "t": 0.5,
+  "text": "SQLTexter: ask a database questions in plain English",
+  "sub": "Text2SQL with graph-powered schema understanding · SWM Team 25"
+ },
+ {
+  "t": 6.0,
+  "text": "The problem: turn a question into SQL that runs and returns the right answer",
+  "sub": "Demo: connect a database → ask a question → benchmark results (Spider 1.0)"
+ },
+ {
+  "t": 12.5,
+  "text": "Step 1 of 3 · Connect a database",
+  "sub": "We use pets_1, a Spider database of students and their pets"
+ },
+ {
+  "t": 19.5,
+  "text": "Choose SQLite and give the path to the database file",
+  "sub": "SQLite databases are always opened read-only"
+ },
+ {
+  "t": 24.0,
+  "text": "Loading the schema: tables, columns, primary and foreign keys",
+  "sub": "Read directly from the database's own metadata"
+ },
+ {
+  "t": 29.7,
+  "text": "Each table and column gets an LLM description and a vector embedding",
+  "sub": "Stored as nodes in a FalkorDB graph, with foreign keys as edges"
+ },
+ {
+  "t": 35.5,
+  "text": "pets_1 is connected and its schema graph is built",
+  "sub": ""
+ },
+ {
+  "t": 38.5,
+  "text": "Select pets_1 as the active database",
+  "sub": ""
+ },
+ {
+  "t": 41.9,
+  "text": "Step 2 of 3 · Ask a question in plain English",
+  "sub": "The question names no tables or columns"
+ },
+ {
+  "t": 50.3,
+  "text": "① Relevancy check: can this database answer the question?",
+  "sub": ""
+ },
+ {
+  "t": 55.4,
+  "text": "② Schema selection in the graph",
+  "sub": "Vector search finds matching tables and columns; foreign-key paths add the tables needed to join them"
+ },
+ {
+  "t": 60.6,
+  "text": "③ The LLM writes SQL from that focused schema only",
+  "sub": "Not the whole database"
+ },
+ {
+  "t": 65.6,
+  "text": "④ Safety check, then execution",
+  "sub": "sqlglot confirms the query only reads; if it fails, one repair call fixes it"
+ },
+ {
+  "t": 74.1,
+  "text": "The generated SQL: a 3-table join the question never spelled out",
+  "sub": "Join conditions come from the real foreign keys: Student → Has_Pet → Pets"
+ },
+ {
+  "t": 82.2,
+  "text": "The query ran on the database and returned the answer",
+  "sub": ""
+ },
+ {
+  "t": 86.7,
+  "text": "…with a short plain-English explanation of the result",
+  "sub": ""
+ },
+ {
+  "t": 92.2,
+  "text": "The query's tables, highlighted in the schema graph",
+  "sub": "The arrows are the foreign keys the join followed"
+ },
+ {
+  "t": 98.8,
+  "text": "Step 3 of 3 · How accurate is it? 500 Spider questions on unseen databases",
+  "sub": "Execution accuracy: run predicted and correct SQL, compare the rows; errors count as wrong"
+ },
+ {
+  "t": 106.3,
+  "text": "Classical kNN template: 14.6%   ·   LLM with full schema: 72.6%   ·   Our graph pipeline: 69.6%",
+  "sub": "Easy questions are mostly solved; extra-hard questions are where methods differ"
+ },
+ {
+  "t": 115.4,
+  "text": "Hypothesis: the graph pipeline beats the full-schema prompt by at least 5 points",
+  "sub": "Result: −3.0 points, 95% CI [−6.0, 0.0], so the hypothesis is not supported"
+ },
+ {
+  "t": 122.9,
+  "text": "Why: Spider schemas are small, and 17 questions were wrongly refused as off-topic",
+  "sub": "Schema selection should matter more on large real-world databases"
+ },
+ {
+  "t": 131.0,
+  "text": "Classical structure classifiers: predict the shape of the SQL from the question",
+  "sub": "Join, GROUP BY, ORDER BY, nesting, aggregation and difficulty, all above the majority baseline"
+ },
+ {
+  "t": 138.0,
+  "text": "SQLTexter · Text2SQL with graph-powered schema understanding",
+  "sub": "Thank you!"
+ }
+]

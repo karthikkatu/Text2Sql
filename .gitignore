@@ -50,3 +50,6 @@ wordlist.dic
 # Local datasets (e.g. Spider SQLite databases)
 data/
 spider_data/
+
+# Evaluation: LLM response cache and schema-load markers (rebuildable)
+evaluation/cache/
